@@ -243,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // DELETE
       if (e.target.classList.contains("delete-btn")) {
-        if (!confirm("Delete this category?")) return;
+        if (!confirm("Delete this category? Its products stay on the site, they just leave this category.")) return;
 
         try {
           await fetch(`/admin/categories/delete/${id}`, {

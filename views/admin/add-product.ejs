@@ -123,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         alert("Product Added ✅");
         window.location = "/admin/products";
       } else {
-        alert("Error ❌");
+        alert(data.error || "Error ❌");
       }
 
     } catch(err) {

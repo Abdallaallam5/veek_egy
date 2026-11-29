@@ -1,14 +1,58 @@
-<form id="signupForm" method="POST" action="/admin/signup">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>First setup — VEEK Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="auth-body">
 
-<input name="email" placeholder="Email">
+<main class="auth">
+  <div class="auth__brand">VEEK <span>Admin</span></div>
 
-<input name="password" type="password" placeholder="Password">
+  <form id="signupForm" class="auth__card" novalidate>
+    <h1>Create the admin account</h1>
+    <p class="auth__sub">This page only works once — while the store has no admin. After that it closes.</p>
 
-<button type="submit">Signup</button>
+    <label class="a-field">
+      <span>Email</span>
+      <input name="email" type="email" autocomplete="username" required>
+    </label>
+    <label class="a-field">
+      <span>Password <small>(at least 8 characters)</small></span>
+      <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+    </label>
 
-</form>
+    <p class="auth__error" id="authError" role="alert" hidden></p>
+    <button type="submit" class="a-btn a-btn--block">Create account</button>
+  </form>
+</main>
 
 <script>
-
-
+document.getElementById("signupForm").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var form = e.target, err = document.getElementById("authError");
+  err.hidden = true;
+  try {
+    var res = await fetch("/admin/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: form.email.value.trim().toLowerCase(), password: form.password.value })
+    });
+    var data = await res.json();
+    if (data.success) { window.location.href = "/admin/dashboard"; return; }
+    err.textContent = data.message || "Couldn't create the account";
+    err.hidden = false;
+  } catch (x) {
+    err.textContent = "Connection problem, please try again";
+    err.hidden = false;
+  }
+});
 </script>
+</body>
+</html>

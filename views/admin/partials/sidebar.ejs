@@ -1,21 +1,52 @@
-<div class="sidebar">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>VEEK Admin</title>
+  <link rel="icon" type="image/jpeg" href="/images/photo_2026-01-06_18-49-05.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin-body">
 
-<h2 class="logo">VEEK</h2>
+<aside class="sidebar" id="adminSidebar">
+  <a class="sidebar__brand" href="/admin/dashboard">VEEK <span>Admin</span></a>
 
-<ul>
+  <nav class="sidebar__nav" aria-label="Admin">
+    <a href="/admin/dashboard">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="/admin/orders">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>
+      Orders
+    </a>
+    <a href="/admin/products">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l4 2 4-2 4 3-2 4h-2v9H8v-9H6L4 7z"/></svg>
+      Products
+    </a>
+    <a href="/admin/categories">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      Categories
+    </a>
+    <a href="/admin/coupon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M10 9l4 6"/></svg>
+      Coupons
+    </a>
+    <a href="/admin/shipping-page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+      Shipping
+    </a>
+  </nav>
 
-<li><a href="/admin/dashboard">Dashboard</a></li>
-
-<li><a href="/admin/products">Products</a></li>
-
-<li><a href="/admin/categories">Categories</a></li>
-
-<li><a href="/admin/coupon">Coupons</a></li>
-
-<li><a href="/admin/shipping-page">Shipping</a></li>
-
-<li><a href="/admin/orders">Orders</a></li>
-
-</ul>
-
-</div>
+  <div class="sidebar__foot">
+    <a href="/" target="_blank" rel="noopener">View store ↗</a>
+    <a href="/admin/logout" class="sidebar__logout">Log out</a>
+  </div>
+</aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>

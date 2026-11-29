@@ -1,7 +1,243 @@
 <%- include("partials/sidebar") %>
 <%- include("partials/header") %>
+<%
+  const egp = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + " EGP";
+  const money = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + "<small>EGP</small>";
+  const num = (n) => (Number(n) || 0).toLocaleString("en-US");
+  const change = stats.prev30Revenue > 0 ? Math.round(((stats.last30Revenue - stats.prev30Revenue) / stats.prev30Revenue) * 100) : null;
+  const statusLabel = { pending: "Pending", completed: "Completed", cancelled: "Cancelled", other: "Other" };
+  const fmtDate = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-<div class="admin-content">
-  <h1>Welcome to Admin Dashboard</h1>
-  <p>Use the sidebar to navigate.</p>
-</div>
+  // 30-day revenue chart geometry (single series, one bar per day)
+  const W = 720, H = 220, padL = 52, padR = 8, padT = 12, padB = 28;
+  const maxRev = Math.max(1, ...days.map((d) => d.revenue));
+  const niceMax = (() => { const p = Math.pow(10, Math.floor(Math.log10(maxRev))); return Math.ceil(maxRev / p) * p; })();
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const slot = plotW / days.length, barW = Math.max(4, slot - 6);
+  const y = (v) => padT + plotH - (v / niceMax) * plotH;
+  const totalStatus = byStatus.reduce((s, x) => s + x.count, 0);
+%>
+
+<main class="admin-content dash">
+
+  <section class="dash__intro">
+    <div>
+      <p class="dash__eyebrow"><%= new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) %></p>
+      <h1 class="dash__title">Store overview</h1>
+    </div>
+    <div class="dash__actions">
+      <a href="/admin/add-product" class="a-btn">+ Add product</a>
+      <a href="/admin/orders" class="a-btn a-btn--ghost">View orders</a>
+    </div>
+  </section>
+
+  <!-- ================= KPI TILES ================= -->
+  <section class="kpis">
+    <article class="kpi kpi--hero">
+      <span class="kpi__label">Revenue · last 30 days</span>
+      <strong class="kpi__value"><%- money(stats.last30Revenue) %></strong>
+      <span class="kpi__meta">
+        <% if (change === null) { %>No sales in the 30 days before
+        <% } else { %><b class="<%= change >= 0 ? 'up' : 'down' %>"><%= change >= 0 ? '▲' : '▼' %> <%= Math.abs(change) %>%</b> vs the 30 days before<% } %>
+      </span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">This month</span>
+      <strong class="kpi__value"><%- money(stats.monthRevenue) %></strong>
+      <span class="kpi__meta"><%= num(stats.monthOrders) %> orders</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">Orders</span>
+      <strong class="kpi__value"><%= num(stats.orders) %></strong>
+      <span class="kpi__meta"><%= num(stats.todayOrders) %> today</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">Average order</span>
+      <strong class="kpi__value"><%- money(stats.avgOrder) %></strong>
+      <span class="kpi__meta"><%= num(stats.itemsSold) %> pieces sold</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">All-time revenue</span>
+      <strong class="kpi__value"><%- money(stats.revenue) %></strong>
+      <span class="kpi__meta">Cancelled orders excluded</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi__label">Products</span>
+      <strong class="kpi__value"><%= num(stats.products) %></strong>
+      <span class="kpi__meta"><%= num(stats.categories) %> categories · <%= num(stats.activeCoupons) %> active coupons</span>
+    </article>
+  </section>
+
+  <div class="dash__grid">
+
+    <!-- ================= REVENUE CHART ================= -->
+    <section class="panel panel--chart">
+      <header class="panel__head">
+        <h2>Revenue per day</h2>
+        <span class="panel__sub">Last 30 days · EGP</span>
+      </header>
+      <div class="chart" id="revChart">
+        <svg viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Revenue per day for the last 30 days">
+          <% [0, 0.5, 1].forEach((f) => { const v = niceMax * f; const gy = y(v); %>
+            <line class="chart__grid" x1="<%= padL %>" x2="<%= W - padR %>" y1="<%= gy %>" y2="<%= gy %>"></line>
+            <text class="chart__tick" x="<%= padL - 8 %>" y="<%= gy + 4 %>" text-anchor="end"><%= v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + 'k' : Math.round(v) %></text>
+          <% }) %>
+          <% days.forEach((d, i) => {
+               const x = padL + i * slot + (slot - barW) / 2;
+               const h = Math.max(d.revenue > 0 ? 2 : 0, (d.revenue / niceMax) * plotH);
+               const top = padT + plotH - h;
+               const r = Math.min(4, barW / 2, h);
+          %>
+            <% if (h > 0) { %>
+              <path class="chart__bar" d="M<%= x %>,<%= padT + plotH %> V<%= top + r %> Q<%= x %>,<%= top %> <%= x + r %>,<%= top %> H<%= x + barW - r %> Q<%= x + barW %>,<%= top %> <%= x + barW %>,<%= top + r %> V<%= padT + plotH %> Z"></path>
+            <% } %>
+            <rect class="chart__hit" x="<%= padL + i * slot %>" y="<%= padT %>" width="<%= slot %>" height="<%= plotH %>"
+              data-label="<%= fmtDate(d.label) %>" data-value="<%= egp(d.revenue) %>" data-orders="<%= d.orders %>"></rect>
+            <% if (i % 5 === 4 || i === days.length - 1) { %>
+              <text class="chart__tick" x="<%= padL + i * slot + slot / 2 %>" y="<%= H - 8 %>" text-anchor="middle"><%= fmtDate(d.label) %></text>
+            <% } %>
+          <% }) %>
+          <line class="chart__axis" x1="<%= padL %>" x2="<%= W - padR %>" y1="<%= padT + plotH %>" y2="<%= padT + plotH %>"></line>
+        </svg>
+        <div class="chart__tip" id="chartTip" hidden></div>
+      </div>
+      <details class="chart__table">
+        <summary>Show as table</summary>
+        <table>
+          <thead><tr><th>Day</th><th>Orders</th><th>Revenue</th></tr></thead>
+          <tbody>
+            <% days.slice().reverse().forEach((d) => { %>
+              <tr><td><%= fmtDate(d.label) %></td><td><%= d.orders %></td><td><%= egp(d.revenue) %></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <!-- ================= ORDER STATUS ================= -->
+    <section class="panel">
+      <header class="panel__head">
+        <h2>Orders by status</h2>
+        <span class="panel__sub"><%= num(totalStatus) %> total</span>
+      </header>
+      <% if (!totalStatus) { %>
+        <p class="panel__empty">No orders yet.</p>
+      <% } else { %>
+        <div class="status-bar" role="img" aria-label="Orders by status">
+          <% byStatus.filter((s) => s.count).forEach((s) => { %>
+            <span class="status-bar__seg is-<%= s.key %>" style="flex:<%= s.count %>" title="<%= statusLabel[s.key] %>: <%= s.count %>"></span>
+          <% }) %>
+        </div>
+        <ul class="status-list">
+          <% byStatus.forEach((s) => { %>
+            <li>
+              <span class="pill is-<%= s.key %>"><%= statusLabel[s.key] %></span>
+              <span class="status-list__count"><%= num(s.count) %></span>
+              <span class="status-list__pct"><%= totalStatus ? Math.round((s.count / totalStatus) * 100) : 0 %>%</span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+
+    <!-- ================= RECENT ORDERS ================= -->
+    <section class="panel panel--wide">
+      <header class="panel__head">
+        <h2>Recent orders</h2>
+        <a class="panel__link" href="/admin/orders">All orders →</a>
+      </header>
+      <% if (!recentOrders.length) { %>
+        <p class="panel__empty">No orders yet.</p>
+      <% } else { %>
+        <div class="table-wrap">
+          <table class="a-table">
+            <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th class="num">Pieces</th><th class="num">Total</th><th>Status</th></tr></thead>
+            <tbody>
+              <% recentOrders.forEach((o) => { %>
+                <tr>
+                  <td class="mono">#<%= o.id.slice(-6).toUpperCase() %></td>
+                  <td><b><%= o.customer %></b><% if (o.governorate) { %><span class="muted"> · <%= o.governorate %></span><% } %></td>
+                  <td class="muted"><%= fmtDate(o.createdAt) %></td>
+                  <td class="num"><%= o.items %></td>
+                  <td class="num"><b><%= egp(o.total) %></b></td>
+                  <td><span class="pill is-<%= ['pending','completed','cancelled'].includes(o.status) ? o.status : 'other' %>"><%= statusLabel[o.status] || o.status %></span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- ================= BEST SELLERS ================= -->
+    <section class="panel">
+      <header class="panel__head">
+        <h2>Best sellers</h2>
+        <span class="panel__sub">By pieces sold</span>
+      </header>
+      <% if (!topProducts.length) { %>
+        <p class="panel__empty">No sales yet.</p>
+      <% } else { const maxQty = topProducts[0].qty || 1; %>
+        <ol class="rank">
+          <% topProducts.forEach((p, i) => { %>
+            <li>
+              <span class="rank__n"><%= i + 1 %></span>
+              <% if (p.image) { %><img src="<%= p.image %>" alt="" loading="lazy"><% } else { %><span class="rank__ph"></span><% } %>
+              <div class="rank__body">
+                <span class="rank__name"><%= p.name %></span>
+                <span class="rank__meter"><i style="width:<%= Math.round((p.qty / maxQty) * 100) %>%"></i></span>
+              </div>
+              <span class="rank__qty"><%= num(p.qty) %> pcs<br><small><%= egp(p.revenue) %></small></span>
+            </li>
+          <% }) %>
+        </ol>
+      <% } %>
+    </section>
+
+    <!-- ================= STOCK ================= -->
+    <section class="panel">
+      <header class="panel__head">
+        <h2>Running low</h2>
+        <span class="panel__sub"><%= num(stats.outOfStock) %> out of stock</span>
+      </header>
+      <% if (!lowStock.length) { %>
+        <p class="panel__empty">Every product has more than 5 in stock.</p>
+      <% } else { %>
+        <ul class="stock">
+          <% lowStock.forEach((p) => { const s = Number(p.stock) || 0; %>
+            <li>
+              <% if (p.images && p.images[0]) { %><img src="<%= p.images[0] %>" alt="" loading="lazy"><% } else { %><span class="rank__ph"></span><% } %>
+              <a href="/admin/edit/<%= p._id %>" class="stock__name"><%= p.name %></a>
+              <span class="pill <%= s <= 0 ? 'is-cancelled' : 'is-pending' %>"><%= s <= 0 ? 'Out of stock' : s + ' left' %></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+
+  </div>
+</main>
+
+<script>
+(function () {
+  // hover tooltip for the revenue chart
+  var chart = document.getElementById("revChart");
+  var tip = document.getElementById("chartTip");
+  if (!chart) return;
+  chart.querySelectorAll(".chart__hit").forEach(function (r) {
+    r.addEventListener("mouseenter", function () {
+      chart.querySelectorAll(".chart__hit.is-hover").forEach(function (x) { x.classList.remove("is-hover"); });
+      r.classList.add("is-hover");
+      tip.innerHTML = "<b>" + r.dataset.label + "</b><span>" + r.dataset.value + "</span><span>" + r.dataset.orders + " orders</span>";
+      tip.hidden = false;
+      var box = chart.getBoundingClientRect(), rb = r.getBoundingClientRect();
+      var left = rb.left - box.left + rb.width / 2;
+      tip.style.left = Math.max(70, Math.min(box.width - 70, left)) + "px";
+    });
+  });
+  chart.addEventListener("mouseleave", function () {
+    tip.hidden = true;
+    chart.querySelectorAll(".chart__hit.is-hover").forEach(function (x) { x.classList.remove("is-hover"); });
+  });
+})();
+</script>

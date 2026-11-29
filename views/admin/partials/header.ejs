@@ -1,19 +1,43 @@
- <link rel="stylesheet" href="/css/style.css">
 <header class="admin-header">
+  <div class="header-left">
+    <button class="menu-toggle" id="menuToggle" aria-label="Menu" aria-controls="adminSidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <h2 id="adminTitle">Admin</h2>
+  </div>
 
-<div class="header-left">
-<button class="menu-toggle">☰</button>
-<h2>Admin Panel</h2>
-</div>
-
-<div class="header-right">
-
-
-<div class="admin-user">
-<span>Admin</span>
-
-</div>
-
-</div>
-
+  <div class="header-right">
+    <div class="admin-user">
+      <span class="admin-user__avatar" aria-hidden="true">A</span>
+      <span class="admin-user__email"><%= typeof adminEmail !== 'undefined' && adminEmail ? adminEmail : 'Admin' %></span>
+    </div>
+    <a href="/admin/logout" class="admin-logout">Log out</a>
+  </div>
 </header>
+
+<script>
+(function () {
+  // highlight the current section and use its name as the page title
+  var links = document.querySelectorAll(".sidebar__nav a");
+  var path = location.pathname;
+  links.forEach(function (a) {
+    var href = a.getAttribute("href");
+    var match = path === href || (href === "/admin/products" && /\/admin\/(add-product|edit)/.test(path)) || (href !== "/admin/dashboard" && path.indexOf(href) === 0);
+    if (match) {
+      a.classList.add("is-active");
+      document.getElementById("adminTitle").textContent = a.textContent.trim();
+    }
+  });
+
+  // mobile menu
+  var body = document.body;
+  var toggle = document.getElementById("menuToggle");
+  var backdrop = document.getElementById("sidebarBackdrop");
+  function setOpen(open) {
+    body.classList.toggle("sidebar-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+  toggle.addEventListener("click", function () { setOpen(!body.classList.contains("sidebar-open")); });
+  backdrop.addEventListener("click", function () { setOpen(false); });
+})();
+</script>

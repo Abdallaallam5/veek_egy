@@ -1,19 +1,51 @@
 const Admin = require("../models/Admin");
 const Product = require("../models/Product");
 const Category = require("../models/Category");
-const bcrypt = require("bcrypt");
+const Order = require("../models/Order");
+const Coupon = require("../models/Coupon");
+const connectDB = require("../config/db");
+const bcrypt = require("bcryptjs"); // pure JS, same hash format as bcrypt — no native build on Vercel
+
+// ================= UPLOADS =================
+// With Cloudinary configured, multer gives each file a hosted URL in file.path.
+// Locally (no Cloudinary) files go to public/images/uploads and are served from there.
+const UPLOAD_ERROR = "Image upload isn't set up: add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in Vercel → Settings → Environment Variables.";
+
+function uploadedPaths(files) {
+  return (files || [])
+    .map((f) => {
+      if (!f.path) return null;
+      if (/^https?:\/\//.test(f.path)) return f.path;           // Cloudinary URL
+      const rel = f.path.replace(/\\/g, "/").split("/public/").pop();
+      return rel.startsWith("/") ? rel : "/" + rel.replace(/^public\//, "");
+    })
+    .filter(Boolean);
+}
 
 // ================= AUTH =================
 
-exports.signuppage = (req, res) => {
+// Sign-up is only open for the very first admin. Once one exists it is closed —
+// more admins are added from the command line (scripts/create-admin.js).
+async function signupOpen() {
+  await connectDB();
+  return (await Admin.countDocuments()) === 0;
+}
+
+exports.signuppage = async (req, res) => {
+  if (!(await signupOpen())) return res.status(404).render("404");
   res.render("admin/signup");
 };
 
 exports.signup = async (req, res) => {
+  if (!(await signupOpen())) return res.status(403).json({ success: false, message: "Sign-up is closed" });
+
   const { email, password } = req.body;
 
   if (!email || !password) {
     return res.json({ success: false, message: "Email and password are required" });
+  }
+  if (String(password).length < 8) {
+    return res.json({ success: false, message: "Password must be at least 8 characters" });
   }
 
   const existingAdmin = await Admin.findOne({ email });
@@ -23,13 +55,18 @@ exports.signup = async (req, res) => {
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
-  await Admin.create({ email, password: hashedPassword });
+  const created = await Admin.create({ email, password: hashedPassword });
 
+  req.session.admin = String(created._id);
+  req.session.adminEmail = created.email;
   res.json({ success: true });
 };
 
-exports.loginPage = (req, res) => {
-  res.render("admin/login");
+exports.loginPage = async (req, res) => {
+  if (req.session && req.session.admin) return res.redirect("/admin/dashboard");
+  let firstSetup = false;
+  try { firstSetup = await signupOpen(); } catch (e) { /* DB down: just show login */ }
+  res.render("admin/login", { firstSetup });
 };
 
 exports.login = async (req, res) => {
@@ -39,25 +76,122 @@ exports.login = async (req, res) => {
     return res.json({ success: false, message: "Email and password are required" });
   }
 
-  const admin = await Admin.findOne({ email });
+  await connectDB();
+  const admin = await Admin.findOne({ email: String(email).trim().toLowerCase() }) || await Admin.findOne({ email });
 
-  if (!admin) {
-    return res.json({ success: false, message: "Admin not found" });
+  // same message either way, so the form doesn't reveal which emails are admins
+  if (!admin || !(await bcrypt.compare(password, admin.password))) {
+    return res.json({ success: false, message: "Wrong email or password" });
   }
 
-  const isMatch = await bcrypt.compare(password, admin.password);
-  if (!isMatch) {
-    return res.json({ success: false, message: "Incorrect password" });
-  }
-
-  req.session.admin = admin._id;
+  req.session.admin = String(admin._id);
+  req.session.adminEmail = admin.email;
   res.json({ success: true });
+};
+
+exports.logout = (req, res) => {
+  req.session = null;
+  res.redirect("/admin/login");
 };
 
 // ================= DASHBOARD =================
 
-exports.dashboard = (req, res) => {
-  res.render("admin/dashboard");
+const DAY = 24 * 60 * 60 * 1000;
+const orderValue = (o) => Number(o.finalPrice) || Number(o.totalPrice) || 0;
+
+exports.dashboard = async (req, res) => {
+  try {
+    await connectDB();
+
+    const [orders, products, categoriesCount, coupons] = await Promise.all([
+      Order.find().sort({ createdAt: -1 }).populate("products.product", "name images").lean(),
+      Product.find({}, "name images stock price salePrice").lean(),
+      Category.countDocuments(),
+      Coupon.find({}, "isActive usedCount expiresAt").lean()
+    ]);
+
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const counted = orders.filter((o) => o.status !== "cancelled");
+
+    // headline numbers
+    const revenue = counted.reduce((s, o) => s + orderValue(o), 0);
+    const monthOrders = counted.filter((o) => new Date(o.createdAt) >= startMonth);
+    const monthRevenue = monthOrders.reduce((s, o) => s + orderValue(o), 0);
+    const todayOrders = orders.filter((o) => new Date(o.createdAt) >= startToday).length;
+    const itemsSold = counted.reduce((s, o) => s + (o.products || []).reduce((a, p) => a + (Number(p.quantity) || 0), 0), 0);
+
+    // status breakdown
+    const statusOrder = ["pending", "completed", "cancelled"];
+    const byStatus = statusOrder.map((key) => ({ key, count: orders.filter((o) => (o.status || "pending") === key).length }));
+    const otherCount = orders.length - byStatus.reduce((s, x) => s + x.count, 0);
+    if (otherCount > 0) byStatus.push({ key: "other", count: otherCount });
+
+    // last 30 days, one bar per day
+    const days = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(startToday.getTime() - i * DAY);
+      days.push({ date: d, revenue: 0, orders: 0 });
+    }
+    counted.forEach((o) => {
+      const t = new Date(o.createdAt).getTime();
+      const idx = 29 - Math.floor((startToday.getTime() + DAY - 1 - t) / DAY);
+      if (idx >= 0 && idx < 30) { days[idx].revenue += orderValue(o); days[idx].orders += 1; }
+    });
+    const last30Revenue = days.reduce((s, d) => s + d.revenue, 0);
+    const prev30Revenue = counted
+      .filter((o) => { const t = new Date(o.createdAt).getTime(); return t < days[0].date.getTime() && t >= days[0].date.getTime() - 30 * DAY; })
+      .reduce((s, o) => s + orderValue(o), 0);
+
+    // best sellers by quantity
+    const sold = new Map();
+    counted.forEach((o) => (o.products || []).forEach((p) => {
+      if (!p.product) return;
+      const id = String(p.product._id);
+      const row = sold.get(id) || { name: p.product.name, image: (p.product.images || [])[0], qty: 0, revenue: 0 };
+      row.qty += Number(p.quantity) || 0;
+      row.revenue += (Number(p.price) || 0) * (Number(p.quantity) || 0);
+      sold.set(id, row);
+    }));
+    const topProducts = [...sold.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
+
+    // stock
+    const lowStock = products
+      .filter((p) => Number(p.stock) <= 5)
+      .sort((a, b) => Number(a.stock) - Number(b.stock))
+      .slice(0, 6);
+    const outOfStock = products.filter((p) => Number(p.stock) <= 0).length;
+
+    const activeCoupons = coupons.filter((c) => c.isActive !== false && (!c.expiresAt || new Date(c.expiresAt) > now)).length;
+
+    res.render("admin/dashboard", {
+      page: "dashboard",
+      adminEmail: req.session.adminEmail || "",
+      stats: {
+        revenue, monthRevenue, monthOrders: monthOrders.length, todayOrders,
+        orders: orders.length, avgOrder: counted.length ? revenue / counted.length : 0,
+        itemsSold, products: products.length, outOfStock, categories: categoriesCount,
+        activeCoupons, last30Revenue, prev30Revenue
+      },
+      byStatus,
+      days: days.map((d) => ({ label: d.date.toISOString().slice(0, 10), revenue: Math.round(d.revenue), orders: d.orders })),
+      recentOrders: orders.slice(0, 7).map((o) => ({
+        id: String(o._id),
+        customer: o.customerName || o.customerEmail || "—",
+        governorate: o.governorate || "",
+        items: (o.products || []).reduce((a, p) => a + (Number(p.quantity) || 0), 0),
+        total: orderValue(o),
+        status: o.status || "pending",
+        createdAt: o.createdAt
+      })),
+      topProducts,
+      lowStock
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Server Error");
+  }
 };
 
 // ================= PRODUCTS =================
@@ -103,8 +237,10 @@ exports.addProduct = async (req, res) => {
 
     price = Number(price);
 
-    // 🔥 CLOUDINARY FIX
-    const images = req.files ? req.files.map(file => file.path) : [];
+    const images = uploadedPaths(req.files);
+    if (req.files && req.files.length && !images.length) {
+      return res.json({ success: false, error: UPLOAD_ERROR });
+    }
     const mainImage = images[0] || null;
 
     sizes = sizes ? sizes.split(",") : [];
@@ -184,9 +320,9 @@ exports.postEditProduct = async (req, res) => {
     product.sizes = req.body.sizes ? req.body.sizes.split(",") : [];
     product.colors = req.body.colors ? req.body.colors.split(",") : [];
 
-    // 🔥 CLOUDINARY UPDATE IMAGES
     if (req.files && req.files.length > 0) {
-      const images = req.files.map(file => file.path);
+      const images = uploadedPaths(req.files);
+      if (!images.length) return res.json({ success: false, error: UPLOAD_ERROR });
       product.images = images;
       product.mainImage = images[0];
     }
@@ -211,7 +347,10 @@ exports.postAddCategory = async (req, res) => {
     const { name, description } = req.body;
 
     let image = null;
-    if (req.file) image = req.file.path; // 🔥 CLOUDINARY FIX
+    if (req.file) {
+      image = uploadedPaths([req.file])[0];
+      if (!image) return res.json({ success: false, error: UPLOAD_ERROR });
+    }
 
     const category = new Category({
       name,
@@ -235,7 +374,11 @@ exports.postEditCategory = async (req, res) => {
     category.name = req.body.name;
     category.description = req.body.description;
 
-    if (req.file) category.image = req.file.path;
+    if (req.file) {
+      const image = uploadedPaths([req.file])[0];
+      if (!image) return res.json({ success: false, error: UPLOAD_ERROR });
+      category.image = image;
+    }
 
     await category.save();
     res.json({ success: true });
@@ -254,12 +397,12 @@ exports.deleteCategory = async (req, res) => {
     const category = await Category.findById(id);
     if (!category) return res.status(404).send("Category not found");
 
-    // 🔥 FIX: correct field is categories (array of ObjectIds)
-    await Product.deleteMany({ categories: category._id });
+    // Keep the products — just take this category off them.
+    await Product.updateMany({ categories: category._id }, { $pull: { categories: category._id } });
 
     await Category.findByIdAndDelete(id);
 
-    res.redirect("/admin/categories");
+    res.json({ success: true });
   } catch (err) {
     console.log(err);
     res.status(500).send("Server Error");

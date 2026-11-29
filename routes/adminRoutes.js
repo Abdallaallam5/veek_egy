@@ -10,12 +10,16 @@ const Order = require("../models/Order");
 const shippingController = require("../controllers/shippingController");
 
 // ===== Admin Auth =====
+// Sign-up only works while no admin exists (first setup). After that, add admins
+// with: node --env-file=.env scripts/create-admin.js <email> <password>
 router.get("/signup", admin.signuppage);
 router.post("/signup", admin.signup);
 router.get("/login", admin.loginPage);
 router.post("/login", admin.login);
+router.get("/logout", admin.logout);
 
 // ===== Dashboard =====
+router.get("/", auth, (req, res) => res.redirect("/admin/dashboard"));
 router.get("/dashboard", auth, admin.dashboard);
 
 // ===== Products =====
@@ -149,7 +153,7 @@ router.get("/orders/:id", auth, async (req, res) => {
   }
 });
 // تغيير الحالة
-router.put('/orders/:id/status', async (req, res) => {
+router.put('/orders/:id/status', auth, async (req, res) => {
   try {
     const { status } = req.body;
     const order = await Order.findByIdAndUpdate(
@@ -166,7 +170,7 @@ router.put('/orders/:id/status', async (req, res) => {
 });
 
 // حذف الأوردر
-router.delete('/orders/:id', async (req, res) => {
+router.delete('/orders/:id', auth, async (req, res) => {
   try {
     const order = await Order.findByIdAndDelete(req.params.id);
     if(!order) return res.status(404).json({ error: 'Order not found' });

@@ -1,23 +1,25 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cookieParser = require("cookie-parser");
-const session = require("express-session");
+const cookieSession = require("cookie-session");
 const path = require("path");
-const multer = require("multer-storage-cloudinary"); 
-const cloudinary = require("cloudinary").v2;
 
 require("dotenv").config();
 
 const app = express();
 app.use(express.static("public"));
-// Session
-app.use(session({
-  secret: "veek_secret",
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    maxAge: 1000 * 60 * 60 * 24 * 7
-  }
+
+// Session lives in a signed cookie, not in server memory: on Vercel every request
+// can hit a different instance, so a memory session would drop the cart / admin login.
+const isProd = !!process.env.VERCEL || process.env.NODE_ENV === "production";
+app.set("trust proxy", 1);
+app.use(cookieSession({
+  name: "veek_session",
+  keys: [process.env.SESSION_SECRET || process.env.JWT_SECRET || "veek_dev_secret"],
+  maxAge: 1000 * 60 * 60 * 24 * 7,
+  httpOnly: true,
+  sameSite: "lax",
+  secure: isProd
 }));
 
 // View Engine (مهم لـ Render)
@@ -37,7 +39,7 @@ app.use(cartCountMiddleware);
 // MongoDB
 
 
-mongoose.connect(process.env.MONGODB_URI)
+mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected successfully"))
   .catch(err => console.log("MongoDB connection error:", err));
 

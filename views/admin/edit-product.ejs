@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("Product updated ✅");
       window.location = "/admin/products";
     } else {
-      alert("Error ❌");
+      alert(json.error || "Error ❌");
     }
   });
 });

@@ -1,40 +1,69 @@
-<form id="loginForm">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sign in — VEEK Admin</title>
+  <link rel="icon" type="image/jpeg" href="/images/photo_2026-01-06_18-49-05.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="auth-body">
 
-<input name="email" placeholder="Email">
+<main class="auth">
+  <div class="auth__brand">VEEK <span>Admin</span></div>
 
-<input name="password" type="password" placeholder="Password">
+  <form id="loginForm" class="auth__card" novalidate>
+    <h1>Sign in</h1>
+    <p class="auth__sub">Manage orders, products and the store.</p>
 
-<button type="submit">Login</button>
+    <label class="a-field">
+      <span>Email</span>
+      <input name="email" type="email" autocomplete="username" required>
+    </label>
+    <label class="a-field">
+      <span>Password</span>
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
 
-</form>
+    <p class="auth__error" id="authError" role="alert" hidden></p>
+    <button type="submit" class="a-btn a-btn--block">Sign in</button>
+
+    <% if (typeof firstSetup !== 'undefined' && firstSetup) { %>
+      <p class="auth__alt">No admin account yet? <a href="/admin/signup">Create the first one</a></p>
+    <% } %>
+  </form>
+
+  <a class="auth__back" href="/">← Back to the store</a>
+</main>
 
 <script>
-
-document.getElementById("loginForm").addEventListener("submit", async (e)=>{
-
-e.preventDefault()
-
-const email = document.querySelector('[name="email"]').value
-const password = document.querySelector('[name="password"]').value
-
-const res = await fetch("/admin/login",{
-method:"POST",
-headers:{
-"Content-Type":"application/json"
-},
-body:JSON.stringify({email,password})
-})
-
-const data = await res.json()
-
-console.log(data)
-
-if(data.success){
-window.location.href="/admin/dashboard"
-}else{
-alert("Wrong email or password")
-}
-
-})
-
+document.getElementById("loginForm").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var form = e.target, btn = form.querySelector("button"), err = document.getElementById("authError");
+  err.hidden = true;
+  btn.disabled = true;
+  btn.textContent = "Signing in…";
+  try {
+    var res = await fetch("/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: form.email.value.trim(), password: form.password.value })
+    });
+    var data = await res.json();
+    if (data.success) { window.location.href = "/admin/dashboard"; return; }
+    err.textContent = data.message || "Wrong email or password";
+    err.hidden = false;
+  } catch (x) {
+    err.textContent = "Connection problem, please try again";
+    err.hidden = false;
+  }
+  btn.disabled = false;
+  btn.textContent = "Sign in";
+});
 </script>
+</body>
+</html>
