@@ -109,24 +109,45 @@
       </p>
     </form>
 
-    <div style="margin-top:28px;--d:420" data-reveal>
-      <% if (product.description) { %>
-        <details class="acc" open>
-          <summary>Description <span class="plus"></span></summary>
-          <div class="acc__body"><%= product.description %></div>
-        </details>
-      <% } %>
-      <details class="acc">
-        <summary>Shipping <span class="plus"></span></summary>
-        <div class="acc__body">Delivered within 5–7 business days in Cairo, Giza and Alexandria, and up to 8 business days for other governorates. Free shipping on orders over 1499 EGP.</div>
-      </details>
-      <details class="acc">
-        <summary>Returns &amp; exchange <span class="plus"></span></summary>
-        <div class="acc__body">Return or exchange within 14 days of delivery. Items must be unworn, unwashed and in original condition. <a href="/help#return" style="border-bottom:1px solid">Read the full policy</a>.</div>
-      </details>
-    </div>
   </div>
 </div>
+
+<!-- ================= DETAILS TABS ================= -->
+<section class="container" data-reveal>
+  <div class="ptabs" data-ptabs>
+    <div class="ptabs__bar" role="tablist" aria-label="Product details">
+      <% const tabs = [];
+         if (product.description) tabs.push(['description', 'Description']);
+         tabs.push(['size', 'Size Guide'], ['shipping', 'Shipping'], ['returns', 'Returns & Exchange']); %>
+      <% tabs.forEach(([id, label], i) => { %>
+        <button type="button" role="tab" class="ptabs__tab <%= i === 0 ? 'is-active' : '' %>"
+          id="ptab-<%= id %>" aria-controls="ppanel-<%= id %>" aria-selected="<%= i === 0 %>" tabindex="<%= i === 0 ? 0 : -1 %>"><%= label %></button>
+      <% }) %>
+      <span class="ptabs__ink" aria-hidden="true"></span>
+    </div>
+
+    <% if (product.description) { %>
+      <div class="ptabs__panel is-active" role="tabpanel" id="ppanel-description" aria-labelledby="ptab-description">
+        <p class="ptabs__text"><%= product.description %></p>
+      </div>
+    <% } %>
+
+    <div class="ptabs__panel <%= product.description ? '' : 'is-active' %>" role="tabpanel" id="ppanel-size" aria-labelledby="ptab-size" <%= product.description ? 'hidden' : '' %>>
+      <p class="ptabs__text">Check the measurements of each piece — chest, length and sleeve — in the size guide before you order.</p>
+      <a href="/size-guide" class="ptabs__link">Open the size guide →</a>
+    </div>
+
+    <div class="ptabs__panel" role="tabpanel" id="ppanel-shipping" aria-labelledby="ptab-shipping" hidden>
+      <p class="ptabs__text">Delivered within <b>5–7 business days</b> in Cairo, Giza and Alexandria, and up to <b>8 business days</b> for other governorates.
+        <b>Free shipping</b> on orders over 1499 EGP. Pay cash when your order arrives.</p>
+    </div>
+
+    <div class="ptabs__panel" role="tabpanel" id="ppanel-returns" aria-labelledby="ptab-returns" hidden>
+      <p class="ptabs__text">Return or exchange within <b>14 days</b> of delivery. Items must be unworn, unwashed and in original condition.</p>
+      <a href="/help#return" class="ptabs__link">Read the full policy →</a>
+    </div>
+  </div>
+</section>
 
 <!-- Mobile sticky bar -->
 <div class="buybar" id="buybar">
@@ -191,6 +212,43 @@ document.addEventListener("DOMContentLoaded", function () {
     var picked = form.querySelector('[data-picked="' + e.target.name + '"]');
     if (picked) picked.textContent = e.target.value;
   });
+
+  /* ---- details tabs ---- */
+  var ptabs = document.querySelector("[data-ptabs]");
+  if (ptabs) {
+    var tabBtns = Array.prototype.slice.call(ptabs.querySelectorAll(".ptabs__tab"));
+    var ink = ptabs.querySelector(".ptabs__ink");
+    var moveInk = function (btn) {
+      ink.style.width = btn.offsetWidth + "px";
+      ink.style.transform = "translateX(" + btn.offsetLeft + "px)";
+    };
+    var select = function (btn, focus) {
+      tabBtns.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", String(on));
+        b.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(b.getAttribute("aria-controls"));
+        panel.hidden = !on;
+        panel.classList.toggle("is-active", on);
+      });
+      moveInk(btn);
+      if (focus) btn.focus();
+      var bar = ptabs.querySelector(".ptabs__bar");
+      bar.scrollTo({ left: Math.max(0, btn.offsetLeft - 16), behavior: "smooth" }); // phones: bring the tab into view
+    };
+    tabBtns.forEach(function (b, i) {
+      b.addEventListener("click", function () { select(b); });
+      b.addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        var next = tabBtns[(i + (e.key === "ArrowRight" ? 1 : -1) + tabBtns.length) % tabBtns.length];
+        select(next, true);
+      });
+    });
+    moveInk(ptabs.querySelector(".ptabs__tab.is-active"));
+    window.addEventListener("resize", function () { moveInk(ptabs.querySelector(".ptabs__tab.is-active")); });
+  }
 
   /* ---- add to bag ---- */
   var addBtn = document.getElementById("addToBag");

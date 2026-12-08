@@ -1450,6 +1450,89 @@ body.menu-open .drawer__links a {
 .buybar.is-visible { transform: none; }
 .buybar .btn { flex: 1; min-height: 48px; }
 
+/* ================= PRODUCT DETAILS TABS ================= */
+.ptabs {
+  margin: calc(clamp(56px, 8vw, 110px) * -0.6) 0 clamp(48px, 7vw, 96px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fafafa;
+  overflow: hidden;
+}
+
+.ptabs__bar {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 0 clamp(12px, 2vw, 22px);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ptabs__bar::-webkit-scrollbar { display: none; }
+
+.ptabs__tab {
+  flex: none;
+  padding: 18px 12px;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color .25s;
+}
+
+.ptabs__tab:hover { color: var(--ink); }
+.ptabs__tab.is-active { color: var(--ink); font-weight: 600; }
+
+.ptabs__tab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -6px;
+  border-radius: 6px;
+}
+
+/* sliding underline under the active tab */
+.ptabs__ink {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  transition: transform .45s var(--ease-out), width .45s var(--ease-out);
+}
+
+.ptabs__panel { padding: clamp(22px, 3vw, 34px) clamp(22px, 3.2vw, 46px); }
+.ptabs__panel.is-active { animation: fadeUp .5s var(--ease-out); }
+
+.ptabs__text {
+  max-width: 920px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.75;
+  color: #4a4a47;
+  white-space: pre-line;
+}
+
+.ptabs__text b { color: var(--ink); font-weight: 700; }
+
+.ptabs__link {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid currentColor;
+}
+
+@media (max-width: 900px) {
+  .ptabs { margin-top: 0; }
+  .ptabs__tab { padding: 16px 10px; font-size: 14px; }
+  .ptabs__text { font-size: 15px; }
+}
+
 /* ================= CART PAGE ================= */
 .cart {
   display: grid;
