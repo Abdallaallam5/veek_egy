@@ -6,6 +6,8 @@
 // It connects to the database in MONGO_URI / MONGODB_URI. Anything missing is asked
 // for, so plain `node scripts/create-admin.js` works too: the connection string and
 // password are hidden while typing and nothing is saved on this computer.
+//
+//   node scripts/create-admin.js --list     shows the admin accounts (emails only)
 const readline = require("readline");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
@@ -33,12 +35,21 @@ function cleanUri(text) {
 }
 
 (async () => {
+  const list = process.argv.includes("--list");
   let [email, password] = process.argv.slice(2);
   let uri = process.env.MONGO_URI || process.env.MONGODB_URI;
   if (!uri) uri = cleanUri(await ask("Paste MONGO_URI from Vercel (hidden), then Enter: ", true));
   if (!/^mongodb(\+srv)?:\/\//.test(uri)) {
     console.log("That is not a MongoDB connection string (it starts with mongodb:// or mongodb+srv://).");
     process.exit(1);
+  }
+  if (list) {
+    await mongoose.connect(uri);
+    const admins = await Admin.find({}, "email").sort({ _id: 1 }).lean();
+    console.log(`Admin accounts: ${admins.length}`);
+    admins.forEach((a, i) => console.log(`${i + 1}. ${a.email}   (added ${a._id.getTimestamp().toISOString().slice(0, 10)})`));
+    await mongoose.disconnect();
+    process.exit(0);
   }
   if (!email) email = await ask("Admin email: ");
   if (!email.includes("@")) {
