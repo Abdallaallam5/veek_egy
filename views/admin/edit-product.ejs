@@ -15,8 +15,8 @@ button.submit-btn { background:#4cd137; color:#fff; padding:15px 25px; border:no
 button.submit-btn:hover { background:#44bd32; }
 img { max-width:100%; border-radius:10px; margin-top:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
 .photos { display:flex; flex-wrap:wrap; gap:14px; }
-.photos label { width:150px; cursor:pointer; }
-.photos span { display:block; margin-top:6px; }
+.photos > div { width:150px; }
+.photos label { display:block; margin-top:6px; cursor:pointer; }
 </style>
 
 <div class="admin-content">
@@ -37,13 +37,14 @@ img { max-width:100%; border-radius:10px; margin-top:10px; box-shadow:0 2px 8px 
     <div class="card">
       <h3>Media</h3>
       <input type="file" name="images" multiple>
-      <p>New files replace all the photos below. To delete a photo, tick Remove, then Update Product.</p>
+      <p>New files replace all the photos below. Main is the photo shown on the product card. To delete a photo, tick Remove. Then Update Product.</p>
       <div class="photos">
-        <% (product.images || []).forEach(img => { %>
-          <label>
+        <% (product.images || []).forEach((img, i) => { %>
+          <div>
             <img src="<%= img %>" width="150" loading="lazy">
-            <span><input type="checkbox" name="removeImages" value="<%= img %>"> Remove</span>
-          </label>
+            <label><input type="radio" name="mainPhoto" value="<%= img %>" <%= i === 0 ? "checked" : "" %>> Main</label>
+            <label><input type="checkbox" name="removeImages" value="<%= img %>"> Remove</label>
+          </div>
         <% }); %>
       </div>
     </div>

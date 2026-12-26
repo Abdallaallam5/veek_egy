@@ -325,13 +325,18 @@ exports.postEditProduct = async (req, res) => {
       if (!images.length) return res.json({ success: false, error: UPLOAD_ERROR });
       product.images = images;
       product.mainImage = images[0];
-    } else if (req.body.removeImages) {
+    } else {
       // photos ticked "Remove" on the edit page
-      const remove = [].concat(req.body.removeImages);
+      const remove = [].concat(req.body.removeImages || []);
       const keep = product.images.filter((src) => !remove.includes(src));
-      if (!keep.length) return res.json({ success: false, error: "Keep at least one photo." });
-      product.images = keep;
-      product.mainImage = keep[0];
+      if (remove.length && !keep.length) return res.json({ success: false, error: "Keep at least one photo." });
+      // the photo picked as "Main" goes first: it is the one shown on the cards
+      const main = req.body.mainPhoto;
+      if (keep.includes(main)) keep.unshift(...keep.splice(keep.indexOf(main), 1));
+      if (keep.length) {
+        product.images = keep;
+        product.mainImage = keep[0];
+      }
     }
 
     await product.save();
