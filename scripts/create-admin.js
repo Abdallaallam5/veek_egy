@@ -3,11 +3,13 @@
 //
 //   node --env-file=.env scripts/create-admin.js you@example.com "a-long-password"
 //
-// It connects to the database in MONGO_URI / MONGODB_URI. Anything missing is asked
+// It connects to the database in MONGO_URI / MONGODB_URI. taken from .env when it is there. Anything missing is asked
 // for, so plain `node scripts/create-admin.js` works too: the connection string and
 // password are hidden while typing and nothing is saved on this computer.
 //
 //   node scripts/create-admin.js --list     shows the admin accounts (emails only)
+const fs = require("fs");
+const path = require("path");
 const readline = require("readline");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
@@ -37,7 +39,10 @@ function cleanUri(text) {
 (async () => {
   const list = process.argv.includes("--list");
   let [email, password] = process.argv.slice(2);
-  let uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  const envFile = path.join(__dirname, "..", ".env");
+  if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+  let uri = cleanUri(process.env.MONGO_URI || process.env.MONGODB_URI || "");
+  if (uri) console.log("Using the connection string from .env");
   if (!uri) uri = cleanUri(await ask("Paste MONGO_URI from Vercel (hidden), then Enter: ", true));
   if (!/^mongodb(\+srv)?:\/\//.test(uri)) {
     console.log("That is not a MongoDB connection string (it starts with mongodb:// or mongodb+srv://).");
