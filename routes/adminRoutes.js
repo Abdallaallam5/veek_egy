@@ -30,7 +30,7 @@ router.get("/products/list", auth, admin.getProducts);
 router.post(
   "/products/add",
   auth,
-  upload.array("images", 10),
+  upload.array("images", 15),
   admin.addProduct
 );
 router.get("/edit/:id", auth, admin.getEditProduct);
