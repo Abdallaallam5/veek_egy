@@ -325,6 +325,13 @@ exports.postEditProduct = async (req, res) => {
       if (!images.length) return res.json({ success: false, error: UPLOAD_ERROR });
       product.images = images;
       product.mainImage = images[0];
+    } else if (req.body.removeImages) {
+      // photos ticked "Remove" on the edit page
+      const remove = [].concat(req.body.removeImages);
+      const keep = product.images.filter((src) => !remove.includes(src));
+      if (!keep.length) return res.json({ success: false, error: "Keep at least one photo." });
+      product.images = keep;
+      product.mainImage = keep[0];
     }
 
     await product.save();

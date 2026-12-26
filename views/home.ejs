@@ -17,21 +17,24 @@
   // Pieces photographed alone on a hanger (transparent background) hang on the rack
   // in this order. Display only — product data is untouched.
   const R = '/images/rack/';
-  // [product id, hanger shot, side that shot shows, optional other side shown when the 3D piece turns]
+  // [product id, hanger shot, name on the rack] — a piece can hang once per colour.
+  const WANDERER = '6b2f9bf3c4733d695a622021', TIRED = '6b2f9c24c4733d695a622022',
+        SOLITUDE = '6b2f9c2bc4733d695a622023', AURA = '6b2f9c30c4733d695a622024';
   const CUTOUTS = [
-    ['69e7a2e298d70be7abbfa362', R + 'cursed-eye-back.webp', 'back'],
-    ['69e7aa97342941174bb0982f', R + 'darwish-back.webp', 'back'],
-    ['69e7aa5f342941174bb0982e', R + 'japan-back.webp', 'back'],
-    ['69e7a24098d70be7abbfa361', R + 'olive-land-back.webp', 'back'],
-    ['69e7ab7f342941174bb09830', R + 'red-empire-back.webp', 'back'],
-    ['69ee0c3ea973fc9752a175c8', R + 'relaxed-polo.webp', 'front'],
-    ['69ee52634f5f9da15449f7d3', R + 'silent-threat-front.webp', 'front'],
-    ['69ee0de56ce13fba4f935173', R + 'straight-leg-sweatpants.webp', 'front']
+    [WANDERER, 'wanderer-black', 'The Wanderer — Washed Black'],
+    [TIRED, 'tired-pink', 'Tired — Washed Pink'],
+    [AURA, 'aura-blue', 'Aura — Washed Blue'],
+    [SOLITUDE, 'solitude-pink', 'Solitude — Washed Pink'],
+    [WANDERER, 'wanderer-blue', 'The Wanderer — Washed Blue'],
+    [AURA, 'aura-pink', 'Aura — Washed Pink'],
+    [TIRED, 'tired-blue', 'Tired — Washed Blue'],
+    [SOLITUDE, 'solitude-blue', 'Solitude — Washed Blue'],
+    [WANDERER, 'wanderer-pink', 'The Wanderer — Washed Pink']
   ];
   const cutoutItems = CUTOUTS
-    .map(([id, cutout, shotSide, turn]) => {
+    .map(([id, shot, name]) => {
       const pr = all.find(x => String(x._id) === id);
-      return pr ? Object.assign({}, pr, { cutout, shotSide, turn: turn || '' }) : null;
+      return pr ? Object.assign({}, pr, { name, cutout: R + shot + '.webp', shotSide: 'back' }) : null;
     })
     .filter(Boolean);
 

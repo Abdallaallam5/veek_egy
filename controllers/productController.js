@@ -3,6 +3,9 @@ const Category = require("../models/Category");
 const mongoose = require("mongoose");
 const connectDB = require("../config/db");
 
+// The winter drop shows its newest pieces first; other categories keep their order.
+const orderFor = (category) => (category && /winter/i.test(category.name) ? { createdAt: -1 } : {});
+
 /* ========================= */
 /* Home Page */
 /* ========================= */
@@ -21,6 +24,7 @@ exports.getHome = async (req, res) => {
       categories.map(async (cat) => {
 
         const products = await Product.find({ categories: cat._id })
+          .sort(orderFor(cat))
           .limit(10)
           .lean();
 
@@ -155,13 +159,13 @@ exports.getCategoryProducts = async (req, res) => {
       return res.status(400).send("Invalid category id");
     }
 
-    const products = await Product.find({ categories: categoryId });
+    const categoryDoc = await Category.findById(categoryId);
+    const products = await Product.find({ categories: categoryId }).sort(orderFor(categoryDoc));
 
     products.forEach(p => {
       p.finalPrice = p.getFinalPrice ? p.getFinalPrice() : p.price;
     });
 
-    const categoryDoc = await Category.findById(categoryId);
     const categoryName = categoryDoc ? categoryDoc.name : "Unknown";
 
     res.render("categoryProducts", { category: categoryName, products });
