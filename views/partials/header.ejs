@@ -58,7 +58,7 @@
       <ul class="nav">
         <li><a href="/">Home</a></li>
         <li><a href="/collections">Collections</a></li>
-        <li><a href="/sale" class="is-sale">Sale</a></li>
+        <% if (locals.hasSale) { %><li><a href="/sale" class="is-sale">Sale</a></li><% } %>
         <li><a href="/size-guide">Size Guide</a></li>
         <li><a href="/help">Help</a></li>
       </ul>
@@ -86,7 +86,7 @@
     <ul class="drawer__links">
       <li><a href="/" style="--i:0">Home</a></li>
       <li><a href="/collections" style="--i:1">Collections</a></li>
-      <li><a href="/sale" style="--i:2">Sale</a></li>
+      <% if (locals.hasSale) { %><li><a href="/sale" style="--i:2">Sale</a></li><% } %>
       <li><a href="/size-guide" style="--i:3">Size Guide</a></li>
       <li><a href="/help" style="--i:4">Help</a></li>
       <li><a href="/contact" style="--i:5">Contact</a></li>

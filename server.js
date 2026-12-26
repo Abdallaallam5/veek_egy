@@ -44,6 +44,7 @@ mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI)
   .catch(err => console.log("MongoDB connection error:", err));
 
 // Routes
+app.use(require("./middleware/hasSale"));
 app.use("/user", require("./routes/userRoutes"));
 app.use("/admin", require("./routes/adminRoutes"));
 app.use("/", require("./middleware/newArrivals"), require("./routes/productRoutes"));

@@ -12,7 +12,7 @@
       <ul>
         <li><a href="/">New in</a></li>
         <li><a href="/collections">Collections</a></li>
-        <li><a href="/sale">Sale</a></li>
+        <% if (locals.hasSale) { %><li><a href="/sale">Sale</a></li><% } %>
       </ul>
     </div>
     <div>
