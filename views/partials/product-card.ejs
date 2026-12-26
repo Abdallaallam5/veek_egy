@@ -17,6 +17,7 @@
       <img class="alt" src="<%= imgs[1] %>" alt="" loading="lazy" decoding="async" aria-hidden="true">
     <% } %>
     <span class="card__badges">
+      <% if (isNew(product)) { %><span class="badge badge--new">New</span><% } %>
       <% if (soldOut) { %><span class="badge badge--light">Sold out</span><% } %>
       <% if (onSale) { %><span class="badge">−<%= off %>%</span><% } %>
     </span>

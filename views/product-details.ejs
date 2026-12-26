@@ -53,6 +53,7 @@
     <form action="/checkout/get" method="GET" id="productForm">
       <input type="hidden" name="productId" value="<%= product._id %>">
 
+      <% if (isNew(product)) { %><span class="badge badge--new pdp__new" data-reveal style="--d:60">New arrival</span><% } %>
       <h1 class="pdp__title" data-reveal style="--d:80"><%= product.name %></h1>
 
       <div class="price pdp__price" data-reveal style="--d:160">

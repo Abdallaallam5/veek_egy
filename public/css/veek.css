@@ -768,6 +768,17 @@ body.menu-open .drawer__links a {
 
 .badge--light { background: var(--paper); color: var(--ink); }
 
+/* New Arrivals mark: the one spot of colour, so it stands out on light and dark photos */
+.badge--new {
+  padding: 7px 13px;
+  background: #d0121b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.pdp__new { margin-bottom: 14px; }
+
 .card.is-soldout .card__media img:not(.alt) { filter: grayscale(1); opacity: .55; }
 .card.is-soldout .card__media .alt { display: none; }
 
@@ -2552,6 +2563,7 @@ body.menu-open .drawer__links a {
 .rack .hang__tag { background: #f3efe8; color: var(--ink); }
 .rack .hang__tag::before { background: #14110e; }
 .rack .hang__tag::after { background: #d8d6d2; }
+.rack .hang__tag--new { padding: 18px 12px 8px; background: #d0121b; color: #fff; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
 
 .rack__caption { color: rgba(243, 239, 232, .55); }
 .rack__caption.is-live { color: #f3efe8; }

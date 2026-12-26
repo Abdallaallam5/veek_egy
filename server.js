@@ -46,7 +46,7 @@ mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI)
 // Routes
 app.use("/user", require("./routes/userRoutes"));
 app.use("/admin", require("./routes/adminRoutes"));
-app.use("/", require("./routes/productRoutes"));
+app.use("/", require("./middleware/newArrivals"), require("./routes/productRoutes"));
 app.use("/checkout", require("./routes/checkoutRoutes"));
 app.use("/cart", require("./routes/cartRoutes"));
 

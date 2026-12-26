@@ -33,6 +33,7 @@
     return {
       id: String(p._id),
       cutout: !!p.cutout,
+      isNew: isNew(p),
       turn: p.turn || '',
       shotSide: p.shotSide || 'back',
       name: (p.name || '').trim(),
@@ -85,7 +86,7 @@
               data-colors="<%= p.colors %>">
               <button type="button" class="hang__btn" aria-label="<%= p.name %> — <%= p.now %> EGP">
                 <% if (p.cutout) { %>
-                <span class="hang__tag" aria-hidden="true"><%= p.onSale ? '−' + p.off + '%' : p.now + ' EGP' %></span>
+                <span class="hang__tag<%= p.isNew ? ' hang__tag--new' : '' %>" aria-hidden="true"><%= p.isNew ? 'New' : p.onSale ? '−' + p.off + '%' : p.now + ' EGP' %></span>
                 <span class="hang__cut">
                   <img src="<%= p.front %>" alt="<%= p.name %>" decoding="async" <%= i > 3 ? 'loading=lazy' : '' %>>
                 </span>
@@ -94,7 +95,7 @@
                   <path d="M50 15V10.5a5 5 0 1 0-5-5"/>
                   <path d="M50 15L7 34.5c-3 1.4-2 4.5 1.2 4.5h83.6c3.2 0 4.2-3.1 1.2-4.5L50 15z"/>
                 </svg>
-                <span class="hang__tag" aria-hidden="true"><%= p.onSale ? '−' + p.off + '%' : p.now + ' EGP' %></span>
+                <span class="hang__tag<%= p.isNew ? ' hang__tag--new' : '' %>" aria-hidden="true"><%= p.isNew ? 'New' : p.onSale ? '−' + p.off + '%' : p.now + ' EGP' %></span>
                 <span class="hang__img">
                   <img src="<%= p.back || p.front %>" alt="<%= p.name %>" decoding="async" <%= i > 5 ? 'loading=lazy' : '' %>>
                 </span>
