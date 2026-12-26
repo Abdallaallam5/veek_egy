@@ -23,10 +23,19 @@ function ask(question, hidden) {
   });
 }
 
+// The paste is invisible, so forgive the usual slips: quotes, spaces or line breaks,
+// the variable name in front, pasting twice, or stray text after retryWrites=true.
+function cleanUri(text) {
+  const uri = text.replace(/[\s"'<>]+/g, "").replace(/^MONGO(DB)?_URI=/, "");
+  const second = uri.search(/(?!^)mongodb(\+srv)?:\/\//);
+  return (second > 0 ? uri.slice(0, second) : uri)
+    .replace(/retryWrites=(?!(true|false)(&|$))[^&]*/i, (m) => "retryWrites=" + (/=false/i.test(m) ? "false" : "true"));
+}
+
 (async () => {
   let [email, password] = process.argv.slice(2);
   let uri = process.env.MONGO_URI || process.env.MONGODB_URI;
-  if (!uri) uri = (await ask("Paste MONGO_URI from Vercel (hidden), then Enter: ", true)).replace(/^["']|["']$/g, "");
+  if (!uri) uri = cleanUri(await ask("Paste MONGO_URI from Vercel (hidden), then Enter: ", true));
   if (!/^mongodb(\+srv)?:\/\//.test(uri)) {
     console.log("That is not a MongoDB connection string (it starts with mongodb:// or mongodb+srv://).");
     process.exit(1);
