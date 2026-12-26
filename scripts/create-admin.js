@@ -3,23 +3,52 @@
 //
 //   node --env-file=.env scripts/create-admin.js you@example.com "a-long-password"
 //
-// It connects to the database in MONGO_URI / MONGODB_URI.
+// It connects to the database in MONGO_URI / MONGODB_URI. Anything missing is asked
+// for, so plain `node scripts/create-admin.js` works too: the connection string and
+// password are hidden while typing and nothing is saved on this computer.
+const readline = require("readline");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const Admin = require("../models/Admin");
 
+function ask(question, hidden) {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    rl.question(question, (answer) => {
+      rl.close();
+      if (hidden) console.log();
+      resolve(answer.trim());
+    });
+    if (hidden) rl._writeToOutput = () => {};
+  });
+}
+
 (async () => {
-  const [email, password] = process.argv.slice(2);
-  if (!email || !password) {
-    console.log('Usage: node --env-file=.env scripts/create-admin.js <email> "<password>"');
+  let [email, password] = process.argv.slice(2);
+  let uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  if (!uri) uri = (await ask("Paste MONGO_URI from Vercel (hidden), then Enter: ", true)).replace(/^["']|["']$/g, "");
+  if (!/^mongodb(\+srv)?:\/\//.test(uri)) {
+    console.log("That is not a MongoDB connection string (it starts with mongodb:// or mongodb+srv://).");
     process.exit(1);
+  }
+  if (!email) email = await ask("Admin email: ");
+  if (!email.includes("@")) {
+    console.log("Please enter a valid email.");
+    process.exit(1);
+  }
+  if (!password) {
+    password = await ask("New password, 8+ characters (hidden): ", true);
+    if (password !== (await ask("Same password again (hidden): ", true))) {
+      console.log("The two passwords do not match.");
+      process.exit(1);
+    }
   }
   if (password.length < 8) {
     console.log("Password must be at least 8 characters.");
     process.exit(1);
   }
 
-  await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI);
+  await mongoose.connect(uri);
   const clean = email.trim().toLowerCase();
   const hash = await bcrypt.hash(password, 10);
   const existing = await Admin.findOne({ email: clean });
@@ -33,6 +62,7 @@ const Admin = require("../models/Admin");
     console.log("Admin created:", clean);
   }
   await mongoose.disconnect();
+  process.exit(0);
 })().catch((err) => {
   console.error(err.message);
   process.exit(1);
