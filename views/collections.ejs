@@ -1,8 +1,8 @@
 <%- include('partials/header', { title: 'Collections' }) %>
 
 <%
-  // Summer Collection first (display order only, DB untouched)
-  const cats = [...categories].sort((a, b) => /summer/i.test(b.name || '') - /summer/i.test(a.name || ''));
+  // already in display order (see productController)
+  const cats = categories;
 %>
 
 <div class="container">

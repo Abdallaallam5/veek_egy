@@ -1,11 +1,8 @@
 <%- include('partials/header') %>
 
 <%
-  // Summer Collection always leads the page (display order only, DB untouched)
-  const isSummer = s => /summer/i.test((s.category && s.category.name) || '');
   const sections = (productsByCategory || [])
-    .filter(s => s.products && s.products.length)
-    .sort((a, b) => isSummer(b) - isSummer(a));
+    .filter(s => s.products && s.products.length);
 
   // Pieces for the rack: newest sections first, in-stock first, one per product, max 9
   const seen = new Set();

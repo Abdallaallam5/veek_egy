@@ -3,6 +3,10 @@ const Category = require("../models/Category");
 const mongoose = require("mongoose");
 const connectDB = require("../config/db");
 
+// Display order of the categories: New Arrivals, then the winter drop, then the rest.
+const rank = (category) => (/new arrival/i.test(category.name) ? 0 : /winter/i.test(category.name) ? 1 : 2);
+const inSeason = (categories) => categories.sort((a, b) => rank(a) - rank(b));
+
 // The winter drop shows its newest pieces first; other categories keep their order.
 const orderFor = (category) => (category && /winter/i.test(category.name) ? { createdAt: -1 } : {});
 
@@ -13,9 +17,9 @@ exports.getHome = async (req, res) => {
   try {
     await connectDB();
 
-    const categories = await Category.find()
+    const categories = inSeason(await Category.find()
       .sort({ createdAt: -1 })
-      .lean();
+      .lean());
 
     const cart = req.session.cart || [];
     const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -134,9 +138,9 @@ exports.getCollections = async (req, res) => {
   try {
     await connectDB();
 
-    const categories = await Category.find()
+    const categories = inSeason(await Category.find()
       .sort({ createdAt: -1 })
-      .lean();
+      .lean());
 
     res.render("collections", { categories });
 
@@ -184,8 +188,9 @@ exports.getProductSale = async (req, res) => {
     await connectDB();
 
     const products = await Product.find({
+      // only pieces that really are reduced
       $or: [
-        { saleType: { $exists: true, $ne: null } },
+        { salePrice: { $gt: 0 }, $expr: { $lt: ["$salePrice", "$price"] } },
         { discountValue: { $gt: 0 } }
       ]
     })
