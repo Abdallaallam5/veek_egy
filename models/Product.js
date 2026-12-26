@@ -45,4 +45,15 @@ productSchema.methods.getFinalPrice = function () {
   return Math.round(finalPrice);
 };
 
+// "Pink" used to be misspelled "Bink" in the admin, so older products may still
+// have it saved. Show it correctly everywhere; the next save stores "Pink".
+function fixPinkTypo(result) {
+  [].concat(result || []).forEach((product) => {
+    if (Array.isArray(product.colors) && product.colors.includes("Bink")) {
+      product.colors = [...new Set(product.colors.map((c) => (c === "Bink" ? "Pink" : c)))];
+    }
+  });
+}
+productSchema.post(["find", "findOne"], fixPinkTypo);
+
 module.exports = mongoose.model("Product", productSchema);

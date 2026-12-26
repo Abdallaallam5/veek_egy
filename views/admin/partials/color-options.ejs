@@ -1,6 +1,6 @@
 <%# Colour checkboxes shared by the add and edit product pages. `selected` = the product's current colours.
     Saved colours that are not in the list still show, so updating a product never drops them. %>
-<% const palette = ["Black", "White", "Silver", "Burgundy", "Washed", "Washed Black", "Washed Blue", "Washed Pink", "Dark Gray", "Dark Green", "Bink", "Green"];
+<% const palette = ["Black", "White", "Silver", "Burgundy", "Washed", "Washed Black", "Washed Blue", "Washed Pink", "Dark Gray", "Dark Green", "Pink", "Green"];
    const picked = (selected || []).filter(Boolean);
    [...new Set([...palette, ...picked])].forEach(color => { %>
   <label><input type="checkbox" value="<%= color %>" <%= picked.includes(color) ? "checked" : "" %>> <%= color %></label>
