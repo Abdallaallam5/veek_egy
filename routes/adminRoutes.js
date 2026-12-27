@@ -35,6 +35,7 @@ router.post(
   admin.addProduct
 );
 router.get("/edit/:id", auth, admin.getEditProduct);
+router.get("/tidy-photos", auth, (req, res) => res.render("admin/tidy-photos"));
 router.post(
   "/products/edit/:id",
   auth,
