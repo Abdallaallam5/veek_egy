@@ -206,8 +206,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  // the code whose discount is in the total on screen; only this one goes with the order
+  var appliedCode = null;
+
   function updatePrices(fromCouponBtn) {
-    var subtotal = Number(document.getElementById("subtotal").dataset.value) || 0;
     var governorate = citySelect.value;
 
     if (!governorate) {
@@ -221,12 +223,18 @@ document.addEventListener("DOMContentLoaded", function () {
     var btn = document.getElementById("applyCoupon");
     if (fromCouponBtn) btn.classList.add("is-loading");
 
-    fetch("/checkout/calculate?subtotal=" + subtotal +
-      "&code=" + encodeURIComponent(couponInput.value.trim()) +
+    var code = couponInput.value.trim();
+    var fd = new FormData(form);
+    var quantities = fd.getAll("quantity[]");
+    var items = fd.getAll("productId[]").map(function (id, i) { return id + ":" + quantities[i]; }).join(",");
+
+    fetch("/checkout/calculate?items=" + encodeURIComponent(items) +
+      "&code=" + encodeURIComponent(code) +
       "&governorate=" + encodeURIComponent(governorate))
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (!data.success) return;
+        appliedCode = data.discount > 0 ? code : null;
         setMoney("discount", data.discount, data.discount ? "− " + (Math.round(data.discount * 100) / 100) + " EGP" : "0 EGP");
         setMoney("shipping", data.shipping, data.shipping ? undefined : "Free");
         setMoney("total", data.total);
@@ -279,10 +287,7 @@ document.addEventListener("DOMContentLoaded", function () {
         customerNumber: fd.get("phone").trim(),
         customerAddress: fd.get("address").trim(),
         governorate: fd.get("city"),
-        shipping: Number(document.getElementById("shipping").dataset.value) || 0,
-        discount: Number(document.getElementById("discount").dataset.value) || 0,
-        total: Number(document.getElementById("total").dataset.value) || 0,
-        couponCode: couponInput.value.trim() || null
+        couponCode: appliedCode
       })
     })
       .then(function (res) {

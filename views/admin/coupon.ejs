@@ -13,7 +13,13 @@
     <select name="discountType" id="discountType">
       <option value="percentage">Percentage</option>
       <option value="fixed">Fixed</option>
+      <option value="offer">Offer prices</option>
     </select><br><br>
+
+    <div id="offerBox" hidden>
+      <p>Regular price = price with the coupon, one per line. A product whose price isn't listed gets no discount.</p>
+      <textarea name="offerPrices" id="offerPrices" rows="9"><%= defaultOfferPrices.map(r => r.price + " = " + r.offer).join("\n") %></textarea><br><br>
+    </div>
 
     <input type="number" name="discountValue" placeholder="Value" required id="discountValue"><br><br>
 
@@ -45,6 +51,7 @@
         <tr data-id="<%= coupon._id %>" 
             data-code="<%= coupon.code %>" 
             data-type="<%= coupon.discountType %>" 
+            data-offers="<%= (coupon.offerPrices || []).map(r => r.price + ' = ' + r.offer).join('\n') %>" 
             data-value="<%= coupon.discountValue %>" 
             data-max="<%= coupon.maxUses %>" 
             data-expires="<%= coupon.expiresAt ? coupon.expiresAt.toISOString().split('T')[0] : '' %>">
@@ -53,6 +60,8 @@
           <td>
             <% if(coupon.discountType === 'percentage'){ %>
               <%= coupon.discountValue %> %
+            <% } else if(coupon.discountType === 'offer'){ %>
+              <% coupon.offerPrices.forEach(r => { %><%= r.price %> → <%= r.offer %><br><% }) %>
             <% } else { %>
               <%= coupon.discountValue %> EGP
             <% } %>
@@ -81,6 +90,20 @@ const formTitle = document.getElementById('form-title');
 const submitBtn = document.getElementById('submit-btn');
 const cancelBtn = document.getElementById('cancel-edit');
 
+const typeSelect = document.getElementById('discountType');
+const valueInput = document.getElementById('discountValue');
+const offerPrices = document.getElementById('offerPrices');
+
+// "Offer prices" uses the list instead of one value
+function syncType() {
+  const isOffer = typeSelect.value === 'offer';
+  document.getElementById('offerBox').hidden = !isOffer;
+  valueInput.hidden = isOffer;
+  valueInput.required = !isOffer;
+}
+typeSelect.addEventListener('change', syncType);
+syncType();
+
 editButtons.forEach(btn => {
   btn.addEventListener('click', () => {
     const tr = btn.closest('tr');
@@ -88,6 +111,8 @@ editButtons.forEach(btn => {
     document.getElementById('code').value = tr.dataset.code;
     document.getElementById('discountType').value = tr.dataset.type;
     document.getElementById('discountValue').value = tr.dataset.value;
+    offerPrices.value = tr.dataset.offers || offerPrices.defaultValue;
+    syncType();
     document.getElementById('maxUses').value = tr.dataset.max !== '∞' ? tr.dataset.max : '';
     document.getElementById('expiresAt').value = tr.dataset.expires;
 
@@ -99,6 +124,7 @@ editButtons.forEach(btn => {
 
 cancelBtn.addEventListener('click', () => {
   form.reset();
+  syncType();
   document.getElementById('couponId').value = '';
   formTitle.textContent = 'Create Coupon';
   submitBtn.textContent = 'Create';

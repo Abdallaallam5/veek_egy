@@ -5,6 +5,7 @@ const auth = require("../middleware/adminAuth");
 const upload = require("../middleware/multer");
 const Product = require("../models/Product");
 const Coupon = require("../models/Coupon");
+const { DEFAULT_OFFER_PRICES, parseOfferPrices } = require("../utils/pricing");
 const Category = require("../models/Category");
 const Order = require("../models/Order");
 const shippingController = require("../controllers/shippingController");
@@ -63,7 +64,7 @@ router.delete("/categories/delete/:id", auth, admin.deleteCategory);
 router.get("/coupon", auth, async (req, res) => {
   try {
     const coupons = await Coupon.find().sort({ createdAt: -1 });
-    res.render("admin/coupon", { coupons });
+    res.render("admin/coupon", { coupons, defaultOfferPrices: DEFAULT_OFFER_PRICES });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -72,7 +73,16 @@ router.get("/coupon", auth, async (req, res) => {
 // POST /admin/create-coupon
 // إنشاء أو تعديل كوبون
 router.post('/create-coupon', auth,async (req, res) => {
-  const { couponId, code, discountType, discountValue, maxUses, expiresAt } = req.body;
+  const { couponId, code, discountType, maxUses, expiresAt } = req.body;
+  const isOffer = discountType === "offer";
+  const discountValue = isOffer ? 0 : req.body.discountValue;
+  let offerPrices = [];
+  try {
+    if (isOffer) offerPrices = parseOfferPrices(req.body.offerPrices);
+    if (isOffer && !offerPrices.length) throw new Error("Add at least one line, like: 1025 = 774");
+  } catch (err) {
+    return res.status(400).send(err.message);
+  }
 
   try {
     if(couponId){ 
@@ -80,6 +90,7 @@ router.post('/create-coupon', auth,async (req, res) => {
         code,
         discountType,
         discountValue,
+        offerPrices,
         maxUses: maxUses || null,
         expiresAt: expiresAt || null
       });
@@ -88,6 +99,7 @@ router.post('/create-coupon', auth,async (req, res) => {
         code,
         discountType,
         discountValue,
+        offerPrices,
         maxUses: maxUses || null,
         expiresAt: expiresAt || null
       });

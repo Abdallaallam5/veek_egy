@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const Coupon = require('../models/Coupon');
-const Shipping = require('../models/Shipping');
+const { priceOrder } = require('../utils/pricing');
 
 // GET Checkout Page
 // GET Checkout Page
@@ -96,10 +96,7 @@ const {
   customerEmail,
   customerNumber,
   customerAddress,
-  couponCode,
-  shipping,
-  discount,
-  total
+  couponCode
 } = req.body;
 
     const isGmail = (email) => email?.endsWith("@gmail.com");
@@ -129,19 +126,32 @@ const {
       }
     }
 
+    // ====== PRICE IT (from the database, not from the browser) ======
+    const bill = await priceOrder({
+      items: products.map((p) => ({ product: p.product, quantity: Number(p.quantity) })),
+      governorate,
+      code: couponCode
+    });
+    if (bill.lines.length !== products.length) {
+      return res.status(400).json({ error: "Something in your order isn't available any more. Please check your bag." });
+    }
+    if (couponCode && !bill.coupon) {
+      return res.status(400).json({ error: "This coupon isn't valid any more. Remove it and try again." });
+    }
+
     // ====== CREATE ORDER ======
     const order = new Order({
-      products,
+      products: products.map((p, i) => ({ ...p, price: bill.lines[i].unit })),
       governorate,
       customerName,
       customerEmail,
       customerNumber,
       customerAddress,
-      shipping: Number(shipping) || 0,
-      discount: Number(discount) || 0,
-      totalPrice: Number(total),
-      finalPrice: Number(total),
-      couponCode: couponCode || null,
+      shippingPrice: bill.shipping,
+      discount: bill.discount,
+      totalPrice: bill.total,
+      finalPrice: bill.total,
+      couponCode: bill.coupon ? bill.coupon.code : null,
       status: "pending"
     });
 
@@ -163,15 +173,8 @@ const {
     }
 
     // ====== COUPON USAGE ======
-    if (couponCode) {
-      const coupon = await Coupon.findOne({ code: couponCode.toUpperCase() });
-
-      if (coupon) {
-        await Coupon.updateOne(
-          { _id: coupon._id },
-          { $inc: { usedCount: 1 } }
-        );
-      }
+    if (bill.coupon) {
+      await Coupon.updateOne({ _id: bill.coupon._id }, { $inc: { usedCount: 1 } });
     }
 
     // ====== EMAIL ======
@@ -195,51 +198,35 @@ await sendAdminOrderEmail(ADMIN_EMAIL, order);
 };
 
 // GET Calculate Shipping & Coupon
+// items is "productId:quantity,productId:quantity"
 exports.calculate = async (req, res) => {
   try {
-    const { subtotal, code, governorate } = req.query;
+    const { items, code, governorate } = req.query;
+    if (!items || !governorate) return res.json({ success: false });
 
-    if (subtotal == null || !governorate) {
-      return res.json({ success: false });
-    }
+    const bill = await priceOrder({
+      items: String(items).split(",").map((s) => {
+        const [product, quantity] = s.split(":");
+        return { product, quantity: Number(quantity) };
+      }),
+      governorate,
+      code
+    });
 
-    const subNum = parseFloat(subtotal);
-    let shippingPrice = 0;
-
-    if (subNum < 1499) {
-      const ship = await Shipping.findOne({ governorate });
-      shippingPrice = ship ? ship.price : 50;
-    }
-
-    let discount = 0;
-    let message = '';
-
+    let message = "";
     if (code) {
-      const coupon = await Coupon.findOne({
-        code: code.toUpperCase(),
-        isActive: true
-      });
-
-      if (coupon) {
-        discount = coupon.discountType === "percentage"
-          ? subNum * (coupon.discountValue / 100)
-          : coupon.discountValue;
-        message = `Coupon applied! You saved ${discount} EGP`;
-      } else {
-        message = "Invalid coupon";
-      }
+      if (!bill.coupon) message = "Invalid coupon";
+      else if (!bill.discount) message = "This coupon doesn't apply to these items";
+      else message = `Coupon applied! You saved ${bill.discount} EGP`;
     }
-
-    const total = subNum + shippingPrice - discount;
 
     res.json({
       success: true,
-      discount,
-      shipping: shippingPrice,
-      total,
+      discount: bill.discount,
+      shipping: bill.shipping,
+      total: bill.total,
       message
     });
-
   } catch (err) {
     console.error(err);
     res.json({ success: false });
