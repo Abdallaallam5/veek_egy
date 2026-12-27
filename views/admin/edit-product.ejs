@@ -36,7 +36,7 @@ img { max-width:100%; border-radius:10px; margin-top:10px; box-shadow:0 2px 8px 
 
     <div class="card">
       <h3>Media</h3>
-      <input type="file" name="images" multiple>
+      <input type="file" name="images" accept="image/*" multiple>
       <p>New files replace all the photos below. Main is the photo shown on the product card. To delete a photo, tick Remove. Then Update Product.</p>
       <div class="photos">
         <% (product.images || []).forEach((img, i) => { %>
@@ -96,6 +96,7 @@ img { max-width:100%; border-radius:10px; margin-top:10px; box-shadow:0 2px 8px 
   <a href="/admin/products">⬅ Back</a>
 </div>
 
+<script src="/js/admin-upload.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("editProductForm");
@@ -110,12 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
     data.set("sizes", sizes.join(","));
     data.set("colors", colors.join(","));
 
-    const res = await fetch("/admin/products/edit/<%= product._id %>", {
-      method: "POST",
-      body: data
-    });
-
-    const json = await res.json();
+    const json = await sendWithPhotos("/admin/products/edit/<%= product._id %>", data, "images", form.querySelector(".submit-btn"));
     if(json.success){
       alert("Product updated ✅");
       window.location = "/admin/products";

@@ -43,7 +43,7 @@
       <h3 id="modalTitle">Add Category</h3>
       <input type="text" id="categoryName" placeholder="Category Name" style="width:100%;margin-bottom:10px;padding:8px;">
       <textarea id="categoryDesc" placeholder="Description" style="width:100%;margin-bottom:10px;padding:8px;"></textarea>
-      <input type="file" id="categoryImage" style="margin-bottom:10px;">
+      <input type="file" accept="image/*" id="categoryImage" style="margin-bottom:10px;">
       <button id="saveCategoryBtn" style="background:#4cd137;color:white;padding:10px 20px;border:none;border-radius:8px;">Save</button>
       <button id="closeModalBtn" style="background:#dcdde1;padding:10px 20px;border:none;border-radius:8px;margin-left:10px;">Cancel</button>
     </div>
@@ -103,6 +103,7 @@ button:hover {
 }
 </style>
 
+<script src="/js/admin-upload.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   const modal = document.getElementById("categoryModal");
@@ -156,12 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
         url = `/admin/categories/edit/${editId}`;
       }
 
-      const res = await fetch(url, {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
+      const data = await sendWithPhotos(url, formData, "image", saveBtn);
 
       if (!data.success) {
         return alert(data.error || "Error");
