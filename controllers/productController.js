@@ -29,7 +29,7 @@ exports.getHome = async (req, res) => {
 
         const products = await Product.find({ categories: cat._id })
           .sort(orderFor(cat))
-          .limit(10)
+          .limit(12)
           .lean();
 
         const formattedProducts = products.map((p) => {
