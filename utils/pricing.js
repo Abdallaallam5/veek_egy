@@ -10,10 +10,8 @@ const FREE_SHIPPING_FROM = 1499;
 // "Offer prices" coupon; each coupon keeps its own copy, editable there.
 const DEFAULT_OFFER_PRICES = [
   { price: 725, offer: 574 },
-  { price: 750, offer: 649 },
   { price: 775, offer: 624 },
   { price: 825, offer: 674 },
-  { price: 850, offer: 699 },
   { price: 925, offer: 724 },
   { price: 1025, offer: 774 },
   { price: 1125, offer: 824 }
