@@ -37,12 +37,16 @@ img { max-width:100%; border-radius:10px; margin-top:10px; box-shadow:0 2px 8px 
     <div class="card">
       <h3>Media</h3>
       <input type="file" name="images" accept="image/*" multiple>
-      <p>New files replace all the photos below. Main is the photo shown on the product card. To delete a photo, tick Remove. Then Update Product.</p>
+      <p>New files replace all the photos below. Main is the photo shown on the product card. The product page shows the photos in this order: use the arrows to move one. To delete a photo, tick Remove. Then Update Product.</p>
       <div class="photos">
-        <% (product.images || []).forEach((img, i) => { %>
+        <% const main = (product.images || []).includes(product.mainImage) ? product.mainImage : (product.images || [])[0]; %>
+        <% (product.images || []).forEach((img) => { %>
           <div>
             <img src="<%= img %>" width="150" loading="lazy">
-            <label><input type="radio" name="mainPhoto" value="<%= img %>" <%= i === 0 ? "checked" : "" %>> Main</label>
+            <input type="hidden" name="imageOrder" value="<%= img %>">
+            <button type="button" data-move="-1" aria-label="Move earlier">←</button>
+            <button type="button" data-move="1" aria-label="Move later">→</button>
+            <label><input type="radio" name="mainPhoto" value="<%= img %>" <%= img === main ? "checked" : "" %>> Main</label>
             <label><input type="checkbox" name="removeImages" value="<%= img %>"> Remove</label>
           </div>
         <% }); %>
@@ -100,6 +104,15 @@ img { max-width:100%; border-radius:10px; margin-top:10px; box-shadow:0 2px 8px 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("editProductForm");
+
+  // the photos are saved in the order they are shown here
+  form.querySelector(".photos").addEventListener("click", e => {
+    const button = e.target.closest("[data-move]");
+    if (!button) return;
+    const photo = button.parentElement;
+    if (button.dataset.move === "1") photo.nextElementSibling?.after(photo);
+    else photo.previousElementSibling?.before(photo);
+  });
 
   form.addEventListener("submit", async e => {
     e.preventDefault();

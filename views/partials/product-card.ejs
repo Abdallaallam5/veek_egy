@@ -6,15 +6,19 @@
   const nowPrice = onSale ? sale : price;
   const off = onSale ? Math.round((1 - sale / price) * 100) : 0;
   const imgs = (product.images || []).filter(Boolean);
+  // the card shows the main photo; hovering shows the one next to it (its front)
+  const at = Math.max(0, imgs.indexOf(product.mainImage));
+  const cover = imgs[at];
+  const hover = at ? imgs[at - 1] : imgs[1];
   const soldOut = product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0;
   const href = '/product/' + product._id;
 %>
 <article class="card <%= soldOut ? 'is-soldout' : '' %>" data-reveal>
   <div class="card__visual">
   <a class="card__media" href="<%= href %>" aria-label="<%= product.name %>">
-    <img src="<%= imgs[0] || '/images/photo_2026-01-06_18-49-05.jpg' %>" alt="<%= product.name %>" loading="lazy" decoding="async">
-    <% if (imgs[1]) { %>
-      <img class="alt" src="<%= imgs[1] %>" alt="" loading="lazy" decoding="async" aria-hidden="true">
+    <img src="<%= cover || '/images/photo_2026-01-06_18-49-05.jpg' %>" alt="<%= product.name %>" loading="lazy" decoding="async">
+    <% if (hover) { %>
+      <img class="alt" src="<%= hover %>" alt="" loading="lazy" decoding="async" aria-hidden="true">
     <% } %>
     <span class="card__badges">
       <% if (isNew(product)) { %><span class="badge badge--new">New</span><% } %>
@@ -29,7 +33,7 @@
       data-id="<%= product._id %>"
       data-name="<%= product.name %>"
       data-price="<%= nowPrice %> EGP"
-      data-image="<%= imgs[0] || '' %>"
+      data-image="<%= cover || '' %>"
       data-sizes="<%= JSON.stringify(product.sizes || []) %>"
       data-colors="<%= JSON.stringify(product.colors || []) %>"
       aria-label="Quick add <%= product.name %>">

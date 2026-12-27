@@ -89,7 +89,7 @@
           <% cartItems.forEach(item => { %>
             <div class="order-item">
               <div class="order-item__img">
-                <img src="<%= (item.images && item.images[0]) || '/images/photo_2026-01-06_18-49-05.jpg' %>" alt="<%= item.name %>">
+                <img src="<%= item.mainImage || (item.images && item.images[0]) || '/images/photo_2026-01-06_18-49-05.jpg' %>" alt="<%= item.name %>">
                 <span class="order-item__qty"><%= item.quantity %></span>
               </div>
               <div>

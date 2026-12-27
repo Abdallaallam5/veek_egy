@@ -26,7 +26,7 @@
         <% cartItems.forEach((item, i) => { %>
           <div class="cart-line" data-id="<%= item._id %>" data-line-total="<%= Number(item.selectedPrice) * item.quantity %>" data-line-qty="<%= item.quantity %>" data-reveal style="--d:<%= i * 80 %>">
             <a href="/product/<%= item._id %>" class="cart-line__img">
-              <img src="<%= (item.images && item.images[0]) || '/images/photo_2026-01-06_18-49-05.jpg' %>" alt="<%= item.name %>">
+              <img src="<%= item.mainImage || (item.images && item.images[0]) || '/images/photo_2026-01-06_18-49-05.jpg' %>" alt="<%= item.name %>">
             </a>
             <div>
               <h2 class="cart-line__name"><a href="/product/<%= item._id %>"><%= item.name %></a></h2>

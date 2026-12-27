@@ -14,32 +14,25 @@
   // Pieces photographed alone on a hanger (transparent background) hang on the rack
   // in this order. Display only — product data is untouched.
   const R = '/images/rack/';
-  // [product id, hanger shot, name on the rack] — a piece can hang once per colour.
-  const WANDERER = '6b2f9bf3c4733d695a622021', TIRED = '6b2f9c24c4733d695a622022',
-        SOLITUDE = '6b2f9c2bc4733d695a622023', AURA = '6b2f9c30c4733d695a622024',
-        LAST_GRAIN = '6b2fa076f5d9066700f38476', OBSERVER = '6b2fa074f5d9066700f38475',
-        MISPRINT = '6b2fa072f5d9066700f38474';
+  // Like a wardrobe: one of each kind (washed hoodie, premium hoodie, crewneck, t-shirt,
+  // long sleeve, sweatpants) plus a few new designs. A design hangs once, never per colour.
+  // [product id, hanger shot, name on the rack, side the shot shows]
   const CUTOUTS = [
-    [WANDERER, 'wanderer-black', 'The Wanderer — Washed Black'],
-    [LAST_GRAIN, 'last-grain-white', 'The Last Grain — White'],
-    [TIRED, 'tired-pink', 'Tired — Washed Pink'],
-    [OBSERVER, 'observer-black', 'The Observer — Black'],
-    [AURA, 'aura-blue', 'Aura — Washed Blue'],
-    [MISPRINT, 'misprint-white', 'The Misprint — White'],
-    [SOLITUDE, 'solitude-pink', 'Solitude — Washed Pink'],
-    [LAST_GRAIN, 'last-grain-black', 'The Last Grain — Black'],
-    [WANDERER, 'wanderer-blue', 'The Wanderer — Washed Blue'],
-    [OBSERVER, 'observer-white', 'The Observer — White'],
-    [AURA, 'aura-pink', 'Aura — Washed Pink'],
-    [MISPRINT, 'misprint-black', 'The Misprint — Black'],
-    [TIRED, 'tired-blue', 'Tired — Washed Blue'],
-    [SOLITUDE, 'solitude-blue', 'Solitude — Washed Blue'],
-    [WANDERER, 'wanderer-pink', 'The Wanderer — Washed Pink']
+    ['6b2f9bf3c4733d695a622021', 'wanderer-black', 'The Wanderer — Washed Black', 'back'],
+    ['6b2fa076f5d9066700f38476', 'last-grain-white', 'The Last Grain — White', 'back'],
+    ['6b2f9c24c4733d695a622022', 'tired-pink', 'Tired — Washed Pink', 'back'],
+    ['69ee0de56ce13fba4f935173', 'straight-leg-sweatpants', 'Straight Leg Sweatpants', 'front'],
+    ['6b2fa074f5d9066700f38475', 'observer-black', 'The Observer — Black', 'back'],
+    ['69e7aa5f342941174bb0982e', 'japan-back', 'Japan T-Shirt — White', 'back'],
+    ['6b2f9c30c4733d695a622024', 'aura-blue', 'Aura — Washed Blue', 'back'],
+    ['69ee52634f5f9da15449f7d3', 'silent-threat-front', 'Silent Threat Long Sleeve', 'front']
   ];
   const cutoutItems = CUTOUTS
-    .map(([id, shot, name]) => {
-      const pr = all.find(x => String(x._id) === id);
-      return pr ? Object.assign({}, pr, { name, cutout: R + shot + '.webp', shotSide: 'back' }) : null;
+    .map(([id, shot, name, shotSide]) => {
+      // the sweatpants were deleted from the store: a new one is found by its name
+      const pr = all.find(x => String(x._id) === id)
+        || (shot === 'straight-leg-sweatpants' && all.find(x => /sweat\s?pants/i.test(x.name)));
+      return pr ? Object.assign({}, pr, { name, cutout: R + shot + '.webp', shotSide }) : null;
     })
     .filter(Boolean);
 

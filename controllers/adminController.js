@@ -330,12 +330,15 @@ exports.postEditProduct = async (req, res) => {
       const remove = [].concat(req.body.removeImages || []);
       const keep = product.images.filter((src) => !remove.includes(src));
       if (remove.length && !keep.length) return res.json({ success: false, error: "Keep at least one photo." });
-      // the photo picked as "Main" goes first: it is the one shown on the cards
-      const main = req.body.mainPhoto;
-      if (keep.includes(main)) keep.unshift(...keep.splice(keep.indexOf(main), 1));
+      // the order they were put in on the edit page (photos it doesn't name stay last)
+      const order = [].concat(req.body.imageOrder || []);
+      const place = (src) => (order.includes(src) ? order.indexOf(src) : order.length);
+      keep.sort((a, b) => place(a) - place(b));
       if (keep.length) {
         product.images = keep;
-        product.mainImage = keep[0];
+        // the photo picked as "Main" is the one shown on the cards; it doesn't move
+        const main = [req.body.mainPhoto, product.mainImage].find((src) => keep.includes(src));
+        product.mainImage = main || keep[0];
       }
     }
 
